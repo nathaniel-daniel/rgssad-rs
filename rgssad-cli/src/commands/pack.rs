@@ -1,7 +1,52 @@
+use anyhow::bail;
 use anyhow::Context;
 use std::fs::File;
+use std::path::Path;
 use std::path::PathBuf;
+use std::str::FromStr;
 use walkdir::WalkDir;
+
+/// The archive version
+#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+pub enum Version {
+    V1,
+    V3,
+}
+
+impl Version {
+    pub fn is_v3(self) -> bool {
+        matches!(self, Self::V3)
+    }
+
+    /// Create a version from an extension, if possible.
+    ///
+    /// The extension should be lower case.
+    pub fn from_extension(input: &str) -> Option<Self> {
+        match input {
+            "rgssad" | "rgss2a" => Some(Self::V1),
+            "rgss3a" => Some(Self::V3),
+            _ => None,
+        }
+    }
+}
+
+impl FromStr for Version {
+    type Err = anyhow::Error;
+
+    fn from_str(input: &str) -> Result<Self, Self::Err> {
+        let input = input.to_lowercase();
+
+        if let Some(version) = Self::from_extension(input.as_str()) {
+            return Ok(version);
+        }
+
+        match input.as_str() {
+            "1" | "xp" | "vx" => Ok(Self::V1),
+            "3" | "vx-ace" | "vx ace" | "vxace" | "ace" => Ok(Self::V3),
+            _ => bail!("unknown version \"{input}\". Try \"xp\" or \"vx-ace\""),
+        }
+    }
+}
 
 #[derive(Debug, argh::FromArgs)]
 #[argh(
@@ -15,9 +60,38 @@ pub struct Options {
 
     #[argh(positional, description = "the output file path")]
     pub output: PathBuf,
+
+    #[argh(option, description = "the archive version")]
+    pub version: Option<Version>,
 }
 
 pub fn exec(options: Options) -> anyhow::Result<()> {
+    let version = match options.version {
+        Some(version) => version,
+        None => {
+            let extension = options
+                .output
+                .extension()
+                .map(|extension| {
+                    extension
+                        .to_str()
+                        .context("output extension is not valid unicode")
+                })
+                .transpose()?
+                .and_then(|extension| {
+                    let extension = extension.to_lowercase();
+                    Version::from_extension(extension.as_str())
+                });
+            extension.context(
+                "failed to determine archive version. Use the --version flag to specify it",
+            )?
+        }
+    };
+
+    if version.is_v3() {
+        println!("Warning: This archive format cannot be round-tripped.");
+    }
+
     let mut output_file = File::options()
         .create_new(true)
         .write(true)
@@ -26,37 +100,49 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     let mut writer = rgssad::Writer::new(&mut output_file);
     writer.write_header()?;
 
-    for file_entry in WalkDir::new(&options.input).sort_by_file_name() {
-        let file_entry = file_entry?;
-        let file_type = file_entry.file_type();
-        let path = file_entry.path();
+    let file_entries: Vec<_> = WalkDir::new(&options.input)
+        .sort_by_file_name()
+        .into_iter()
+        .filter_map(|file_entry| {
+            let file_entry = match file_entry {
+                Ok(file_entry) => file_entry,
+                Err(error) => return Some(Err(anyhow::Error::from(error))),
+            };
+            let file_type = file_entry.file_type();
+            let path = file_entry.path().to_path_buf();
 
-        if file_type.is_dir() {
-            continue;
-        }
+            if file_type.is_dir() {
+                return None;
+            }
 
-        let relative_path = path
-            .strip_prefix(&options.input)
-            .with_context(|| format!("failed to make relative path from \"{}\"", path.display()))?;
+            let result = (|| {
+                let relative_path =
+                    create_relative_path(&options.input, &path).with_context(|| {
+                        format!("failed to create relative path from \"{}\"", path.display())
+                    })?;
 
-        let relative_path_str = relative_path.to_str().with_context(|| {
-            format!(
-                "relative path \"{}\" contains invalid unicode",
-                path.display()
-            )
-        })?;
+                let file_metadata = std::fs::metadata(&path).with_context(|| {
+                    format!("failed to get metadata for \"{}\"", path.display())
+                })?;
+                let file_size = u32::try_from(file_metadata.len())
+                    .with_context(|| format!("file \"{}\" is too large", path.display()))?;
 
-        println!("Packing \"{relative_path_str}\"");
+                anyhow::Ok((path, relative_path, file_size))
+            })();
+
+            Some(result)
+        })
+        .collect();
+
+    for file_entry in file_entries {
+        let (path, relative_path, file_size) = file_entry?;
+
+        println!("Packing \"{relative_path}\"");
 
         let file =
-            File::open(path).with_context(|| format!("failed to open \"{}\"", path.display()))?;
-        let file_metadata = file
-            .metadata()
-            .with_context(|| format!("failed to get metadata for \"{}\"", path.display()))?;
-        let file_size = u32::try_from(file_metadata.len())
-            .with_context(|| format!("file \"{}\" is too large", path.display()))?;
+            File::open(&path).with_context(|| format!("failed to open \"{}\"", path.display()))?;
 
-        writer.write_file(relative_path_str, file_size, file)?;
+        writer.write_file(&relative_path, file_size, file)?;
     }
     writer.finish()?;
 
@@ -64,3 +150,51 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+fn create_relative_path(input_path: &Path, file_path: &Path) -> anyhow::Result<String> {
+    let relative_path = file_path
+        .strip_prefix(input_path)
+        .context("failed to strip base path")?;
+
+    let relative_path = relative_path
+        .to_str()
+        .context("relative path contains invalid unicode")?;
+
+    // Force windows-style paths.
+    let relative_path = relative_path.replace('/', "\\");
+
+    Ok(relative_path)
+}
+
+/*
+#[derive(Debug)]
+enum Archive<W> {
+    V1 { writer: rgssad::Writer<W> },
+    V3 { writer: rgssad::Writer3<W> },
+}
+
+impl<W> Archive<W>
+where
+    W: Write,
+{
+    fn new(version: Version, writer: W) -> anyhow::Result<Self> {
+        match version {
+            Version::V1 => {
+                let mut writer = rgssad::Writer::new(writer);
+                writer.write_header()?;
+
+                Ok(Self::V1 { writer })
+            }
+            Version::V3 => {
+                todo!("new v3");
+                /*
+                let writer = rgssad::Writer3::new(writer);
+                writer.write_header()?;
+
+                Ok(Self::V3 { writer })
+                */
+            }
+        }
+    }
+}
+*/
