@@ -164,7 +164,7 @@ where
     }
 
     /// Read an archive file.
-    pub fn read_file(&mut self) -> anyhow::Result<Option<ArchiveFile<R>>> {
+    pub fn read_file(&mut self) -> anyhow::Result<Option<ArchiveFile<'_, R>>> {
         match self {
             Self::V1(reader) => reader
                 .read_file()

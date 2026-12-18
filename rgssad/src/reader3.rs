@@ -68,7 +68,7 @@ where
     }
 
     /// Read the next file from this archive.
-    pub fn read_file(&mut self) -> Result<Option<File3<R>>, Error> {
+    pub fn read_file(&mut self) -> Result<Option<File3<'_, R>>, Error> {
         loop {
             match self.state_machine.step_read_file_header()? {
                 ReaderAction3::Read(size) => {
