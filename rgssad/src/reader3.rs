@@ -133,7 +133,7 @@ where
             let action = self
                 .state_machine
                 .step_read_file_data(&self.header, buffer)
-                .map_err(|error| std::io::Error::other(error))?;
+                .map_err(std::io::Error::other)?;
 
             match action {
                 ReaderAction3::Read(size) => {
