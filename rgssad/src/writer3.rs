@@ -82,7 +82,7 @@ where
 
     /// Write the file headers.
     ///
-    /// If the file headers have already been written, `Ok(WriterAction3::Done(()))` is returned and no work is performed.
+    /// If the file headers have already been written, `Ok(())` is returned and no work is performed.
     /// Calling this method is optional.
     /// The state machine will automatically write the header is if has not been written.
     pub fn write_file_headers(&mut self) -> Result<(), Error> {
