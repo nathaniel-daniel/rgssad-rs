@@ -77,7 +77,7 @@ impl Reader3 {
     pub fn step_read_header(&mut self) -> Result<ReaderAction3<()>, Error> {
         match self.state {
             State::Header => {}
-            State::FileHeader { .. } | State::FileData { .. } => {
+            State::FileHeader | State::FileData { .. } => {
                 return Ok(ReaderAction3::Done(()));
             }
         }
@@ -225,7 +225,7 @@ impl Reader3 {
                         return Ok(action.map_done(|_| unreachable!()));
                     }
                 }
-                State::FileHeader { .. } => {
+                State::FileHeader => {
                     if self.position != offset_u64 {
                         return Ok(ReaderAction3::Seek(offset_u64));
                     }
