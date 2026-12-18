@@ -1,6 +1,9 @@
 use anyhow::bail;
+use anyhow::ensure;
 use anyhow::Context;
 use std::fs::File;
+use std::io::Read;
+use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -97,8 +100,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         .write(true)
         .open(&options.output)
         .with_context(|| format!("failed to open \"{}\"", options.output.display()))?;
-    let mut writer = rgssad::Writer::new(&mut output_file);
-    writer.write_header()?;
+    let mut archive = Archive::new(version, &mut output_file)?;
 
     let file_entries: Vec<_> = WalkDir::new(&options.input)
         .sort_by_file_name()
@@ -121,7 +123,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
                         format!("failed to create relative path from \"{}\"", path.display())
                     })?;
 
-                let file_metadata = std::fs::metadata(&path).with_context(|| {
+                let file_metadata = file_entry.metadata().with_context(|| {
                     format!("failed to get metadata for \"{}\"", path.display())
                 })?;
                 let file_size = u32::try_from(file_metadata.len())
@@ -132,19 +134,21 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
 
             Some(result)
         })
-        .collect();
+        .collect::<Result<_, _>>()?;
 
-    for file_entry in file_entries {
-        let (path, relative_path, file_size) = file_entry?;
+    for (_path, relative_path, file_size) in file_entries.iter().cloned() {
+        archive.add_file(relative_path, file_size);
+    }
 
+    for (path, relative_path, _file_size) in file_entries.into_iter() {
         println!("Packing \"{relative_path}\"");
 
-        let file =
+        let mut file =
             File::open(&path).with_context(|| format!("failed to open \"{}\"", path.display()))?;
 
-        writer.write_file(&relative_path, file_size, file)?;
+        archive.write_file_data(&relative_path, &mut file)?;
     }
-    writer.finish()?;
+    archive.finish()?;
 
     output_file.sync_all()?;
 
@@ -158,7 +162,7 @@ fn create_relative_path(input_path: &Path, file_path: &Path) -> anyhow::Result<S
 
     let relative_path = relative_path
         .to_str()
-        .context("relative path contains invalid unicode")?;
+        .context("path contains invalid unicode")?;
 
     // Force windows-style paths.
     let relative_path = relative_path.replace('/', "\\");
@@ -166,11 +170,16 @@ fn create_relative_path(input_path: &Path, file_path: &Path) -> anyhow::Result<S
     Ok(relative_path)
 }
 
-/*
 #[derive(Debug)]
 enum Archive<W> {
-    V1 { writer: rgssad::Writer<W> },
-    V3 { writer: rgssad::Writer3<W> },
+    V1 {
+        writer: rgssad::Writer<W>,
+        files: Vec<(String, u32)>,
+        index: usize,
+    },
+    V3 {
+        writer: rgssad::Writer3<W>,
+    },
 }
 
 impl<W> Archive<W>
@@ -183,12 +192,17 @@ where
                 let mut writer = rgssad::Writer::new(writer);
                 writer.write_header()?;
 
-                Ok(Self::V1 { writer })
+                Ok(Self::V1 {
+                    writer,
+                    files: Vec::new(),
+                    index: 0,
+                })
             }
             Version::V3 => {
+                // let writer = rgssad::Writer3::new(writer);
+
                 todo!("new v3");
                 /*
-                let writer = rgssad::Writer3::new(writer);
                 writer.write_header()?;
 
                 Ok(Self::V3 { writer })
@@ -196,5 +210,49 @@ where
             }
         }
     }
+
+    fn add_file(&mut self, file_name: String, file_size: u32) {
+        match self {
+            Self::V1 { files, .. } => {
+                files.push((file_name, file_size));
+            }
+            Self::V3 { .. } => {
+                todo!("add file v3");
+            }
+        }
+    }
+
+    fn write_file_data<R>(&mut self, file_name: &str, reader: R) -> anyhow::Result<()>
+    where
+        R: Read,
+    {
+        match self {
+            Self::V1 {
+                writer,
+                files,
+                index,
+            } => {
+                let (expected_file_name, file_size) = &files[*index];
+                ensure!(expected_file_name == file_name);
+
+                writer.write_file(file_name, *file_size, reader)?;
+
+                *index += 1;
+
+                Ok(())
+            }
+            Self::V3 { .. } => {
+                todo!("write v3");
+            }
+        }
+    }
+
+    fn finish(&mut self) -> anyhow::Result<()> {
+        match self {
+            Self::V1 { writer, .. } => writer.finish()?,
+            Self::V3 { writer } => writer.finish()?,
+        }
+
+        Ok(())
+    }
 }
-*/
