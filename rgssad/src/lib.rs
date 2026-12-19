@@ -87,8 +87,8 @@ pub enum Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Io(_error) => write!(f, "an I/O error occured"),
-            Self::InvalidState => write!(f, "user error, invalid internal state"),
+            Self::Io(_error) => write!(f, "An I/O error occured"),
+            Self::InvalidState => write!(f, "User error, invalid internal state"),
             Self::SansIo(error) => error.fmt(f),
         }
     }
@@ -289,33 +289,33 @@ mod test {
 
     #[test]
     fn reader_writer_smoke() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Read entire archive into a Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into a new archive.
         let mut new_file = Vec::new();
         let mut writer = Writer::new(&mut new_file);
-        writer.write_header().expect("failed to write header");
+        writer.write_header().expect("Failed to write header");
         for (file_name, file_data) in files.iter() {
             writer
                 .write_file(
                     file_name,
-                    u32::try_from(file_data.len()).expect("file data too large"),
+                    u32::try_from(file_data.len()).expect("File data too large"),
                     &**file_data,
                 )
-                .expect("failed to write file");
+                .expect("Failed to write file");
         }
-        writer.finish().expect("failed to flush");
+        writer.finish().expect("Failed to flush");
 
         let file = reader.into_inner();
 
@@ -325,7 +325,7 @@ mod test {
 
     #[test]
     fn slow_reader() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let file = SlowReader::new(file);
         let mut reader = Reader::new(file.clone());
@@ -358,16 +358,16 @@ mod test {
 
     #[test]
     fn reader_slow_writer_smoke() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Read entire archive into Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
@@ -381,13 +381,13 @@ mod test {
                     new_file.add_fuel(1);
                 }
                 Err(error) => {
-                    panic!("failed to write header: {error}");
+                    panic!("Failed to write header: {error}");
                 }
             }
         }
 
         for (file_name, file_data) in files.iter() {
-            let len = u32::try_from(file_data.len()).expect("file data too large");
+            let len = u32::try_from(file_data.len()).expect("File data too large");
             // We need to pass the same reader, so that updates to its position are persisted.
             let mut reader = &**file_data;
 
@@ -398,7 +398,7 @@ mod test {
                         new_file.add_fuel(1);
                     }
                     Err(error) => {
-                        panic!("failed to write file: {error}");
+                        panic!("Failed to write file: {error}");
                     }
                 }
             }
@@ -408,7 +408,7 @@ mod test {
                 Ok(()) => break,
                 Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::WouldBlock => {}
                 Err(error) => {
-                    panic!("failed to flush: {error}");
+                    panic!("Failed to flush: {error}");
                 }
             }
         }
@@ -424,40 +424,40 @@ mod test {
 
     #[test]
     fn reader3_writer3_smoke() {
-        let file = std::fs::read(VX_ACE_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_ACE_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = Reader3::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Read entire archive into a Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into a new archive.
         let mut new_file = Vec::new();
-        let mut writer = Writer3::new(&mut new_file, reader.key().expect("missing key"));
-        writer.write_header().expect("failed to write header");
+        let mut writer = Writer3::new(&mut new_file, reader.key().expect("Missing key"));
+        writer.write_header().expect("Failed to write header");
         let mut file_data_list = Vec::with_capacity(files.len());
         for (file_name, file_data) in files.into_iter() {
-            let file_size = u32::try_from(file_data.len()).expect("file data too large");
+            let file_size = u32::try_from(file_data.len()).expect("File data too large");
             writer
                 .add_file(file_name, file_size)
-                .expect("failed to add file");
+                .expect("Failed to add file");
             file_data_list.push(file_data);
         }
         writer
             .write_file_headers()
-            .expect("failed to write file headers");
+            .expect("Failed to write file headers");
         for (file_index, file_data) in file_data_list.into_iter().enumerate() {
             writer
                 .write_file_data(file_index, std::io::Cursor::new(file_data))
-                .expect("failed to write file");
+                .expect("Failed to write file");
         }
-        writer.finish().expect("failed to flush");
+        writer.finish().expect("Failed to flush");
 
         let file = reader.into_inner();
 
@@ -467,7 +467,7 @@ mod test {
 
     #[test]
     fn slow_reader3() {
-        let file = std::fs::read(VX_ACE_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_ACE_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let file = SlowReader::new(file);
         let mut reader = Reader3::new(file.clone());
@@ -500,22 +500,22 @@ mod test {
 
     #[test]
     fn reader3_slow_writer3_smoke() {
-        let file = std::fs::read(VX_ACE_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_ACE_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = Reader3::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Read entire archive into Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into new archive.
         let new_file = SlowWriter::new(Vec::<u8>::new());
-        let mut writer = Writer3::new(new_file.clone(), reader.key().expect("missing key"));
+        let mut writer = Writer3::new(new_file.clone(), reader.key().expect("Missing key"));
         loop {
             match writer.write_header() {
                 Ok(()) => break,
@@ -523,17 +523,17 @@ mod test {
                     new_file.add_fuel(1);
                 }
                 Err(error) => {
-                    panic!("failed to write header: {error}");
+                    panic!("Failed to write header: {error}");
                 }
             }
         }
 
         let mut file_data_list = Vec::with_capacity(files.len());
         for (file_name, file_data) in files {
-            let file_size = u32::try_from(file_data.len()).expect("file data too large");
+            let file_size = u32::try_from(file_data.len()).expect("File data too large");
             writer
                 .add_file(file_name, file_size)
-                .expect("failed to add file");
+                .expect("Failed to add file");
             file_data_list.push(file_data);
         }
 
@@ -548,7 +548,7 @@ mod test {
                         new_file.add_fuel(1);
                     }
                     Err(error) => {
-                        panic!("failed to write file: {error}");
+                        panic!("Failed to write file: {error}");
                     }
                 }
             }
@@ -559,7 +559,7 @@ mod test {
                 Ok(()) => break,
                 Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::WouldBlock => {}
                 Err(error) => {
-                    panic!("failed to flush: {error}");
+                    panic!("Failed to flush: {error}");
                 }
             }
         }

@@ -74,7 +74,7 @@ where
                         } else {
                             return Err(Error::Io(std::io::Error::new(
                                 std::io::ErrorKind::UnexpectedEof,
-                                "failed to fill whole buffer",
+                                "Failed to fill whole buffer",
                             )));
                         }
                     }
@@ -151,29 +151,29 @@ mod test {
 
     #[test]
     fn reader_smoke() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Ensure skipping works.
         let mut num_skipped_entries = 0;
-        while let Some(_file) = reader.read_file().expect("failed to read file") {
+        while let Some(_file) = reader.read_file().expect("Failed to read file") {
             num_skipped_entries += 1;
         }
 
         // Reset position and recreate reader.
         let mut file = reader.into_inner();
         file.seek(SeekFrom::Start(0))
-            .expect("failed to seek to start");
+            .expect("Failed to seek to start");
         let mut reader = Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         // Read entire archive into a Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
@@ -182,11 +182,11 @@ mod test {
 
     #[test]
     fn reader_trailing_bytes() {
-        let mut file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let mut file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         file.push(1);
         let file = std::io::Cursor::new(file);
         let mut reader = Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         while let Ok(Some(_file)) = reader.read_file() {}
 

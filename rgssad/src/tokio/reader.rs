@@ -72,7 +72,7 @@ where
                         } else {
                             return Err(Error::Io(std::io::Error::new(
                                 std::io::ErrorKind::UnexpectedEof,
-                                "failed to fill whole buffer",
+                                "Failed to fill whole buffer",
                             )));
                         }
                     }

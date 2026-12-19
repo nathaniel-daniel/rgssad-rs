@@ -186,7 +186,7 @@ impl Reader3 {
 
         if offset == 0 {
             let expected_size_u64 =
-                u64::try_from(expected_size).expect("expected_size cannot fit in a `u64`");
+                u64::try_from(expected_size).expect("Expected_size cannot fit in a `u64`");
             self.buffer.consume(expected_size);
             self.position += expected_size_u64;
 
@@ -195,7 +195,7 @@ impl Reader3 {
             return Ok(ReaderAction3::Done(None));
         }
 
-        let name_len_usize = usize::try_from(name_len).expect("name size cannot fit in a `usize`");
+        let name_len_usize = usize::try_from(name_len).expect("Name size cannot fit in a `usize`");
         expected_size += name_len_usize;
         if data_len < expected_size {
             return Ok(ReaderAction3::Read(expected_size - data_len));
@@ -207,7 +207,7 @@ impl Reader3 {
             String::from_utf8(name_bytes).map_err(|error| Error::InvalidFileName { error })?;
 
         let expected_size_u64 =
-            u64::try_from(expected_size).expect("expected_size cannot fit in a `u64`");
+            u64::try_from(expected_size).expect("Expected_size cannot fit in a `u64`");
         self.buffer.consume(expected_size);
         self.position += expected_size_u64;
 
@@ -275,7 +275,7 @@ impl Reader3 {
             u64::from(file_header.size).saturating_sub(relative_position)
         };
         let remaining_usize =
-            usize::try_from(remaining).expect("remaining cannot fit in a `usize`");
+            usize::try_from(remaining).expect("Remaining cannot fit in a `usize`");
 
         if remaining == 0 {
             return Ok(ReaderAction3::Done(0));
@@ -289,7 +289,7 @@ impl Reader3 {
 
         let len = std::cmp::min(data.len(), output_buffer.len());
         let len = std::cmp::min(len, remaining_usize);
-        let len_u32 = u32::try_from(len).expect("len cannot fit in a `u32`");
+        let len_u32 = u32::try_from(len).expect("Len cannot fit in a `u32`");
         let output_buffer = &mut output_buffer[..len];
 
         output_buffer.copy_from_slice(&data[..len]);

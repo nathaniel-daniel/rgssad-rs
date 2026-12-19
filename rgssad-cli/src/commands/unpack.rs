@@ -31,7 +31,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
 
     std::fs::create_dir_all(&options.output).with_context(|| {
         format!(
-            "failed to create directory at \"{}\"",
+            "Failed to create directory at \"{}\"",
             options.output.display()
         )
     })?;
@@ -54,7 +54,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             Err(error) => {
                 eprintln!("  {error}, skipping");
                 last_error =
-                    Err(error).with_context(|| format!("failed to sanitize \"{}\"", file.name()));
+                    Err(error).with_context(|| format!("Failed to sanitize \"{}\"", file.name()));
                 continue;
             }
         };
@@ -63,7 +63,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             eprintln!("  {error}, skipping");
             last_error = Err(error).with_context(|| {
                 format!(
-                    "failed to extract \"{}\" to \"{}\"",
+                    "Failed to extract \"{}\" to \"{}\"",
                     file.name(),
                     out_path.display()
                 )
@@ -86,17 +86,17 @@ fn construct_out_path(out_dir: &Path, file_path: &Path) -> anyhow::Result<PathBu
     for component in file_path.components() {
         match component {
             PathComponent::Prefix(_) => {
-                bail!("encountered prefix in path");
+                bail!("Encountered prefix in path");
             }
             PathComponent::RootDir => {
-                bail!("encountered root dir in path");
+                bail!("Encountered root dir in path");
             }
             PathComponent::CurDir => {}
             PathComponent::ParentDir => {
-                depth = depth.checked_sub(1).context("path goes above out path")?;
+                depth = depth.checked_sub(1).context("Path goes above out path")?;
             }
             PathComponent::Normal(path) => {
-                depth = depth.checked_add(1).context("path depth overflow")?;
+                depth = depth.checked_add(1).context("Path depth overflow")?;
 
                 let path_has_prefix = Path::new(path)
                     .components()
@@ -105,8 +105,8 @@ fn construct_out_path(out_dir: &Path, file_path: &Path) -> anyhow::Result<PathBu
                     .components()
                     .any(|path| matches!(path, PathComponent::RootDir));
 
-                ensure!(!path_has_prefix, "path component has prefix");
-                ensure!(!path_has_root, "path component has root");
+                ensure!(!path_has_prefix, "Path component has prefix");
+                ensure!(!path_has_root, "Path component has root");
 
                 out_path.push(path);
             }
@@ -119,7 +119,7 @@ fn construct_out_path(out_dir: &Path, file_path: &Path) -> anyhow::Result<PathBu
 fn extract_file(entry: &mut impl Read, out_path: &Path) -> anyhow::Result<()> {
     if let Some(parent_dir) = out_path.parent() {
         std::fs::create_dir_all(parent_dir)
-            .with_context(|| format!("failed to create dir at \"{}\"", parent_dir.display()))?;
+            .with_context(|| format!("Failed to create dir at \"{}\"", parent_dir.display()))?;
     }
 
     let mut file = File::options()
@@ -154,15 +154,15 @@ where
         match &buffer {
             b"RGSSAD\x00\x01" => Ok(Self::V1(rgssad::Reader::new(file))),
             b"RGSSAD\x00\x03" => Ok(Self::V3(rgssad::Reader3::new(file))),
-            _ => bail!("unknown magic \"{buffer:?}\""),
+            _ => bail!("Unknown magic \"{buffer:?}\""),
         }
     }
 
     /// Read the header.
     pub fn read_header(&mut self) -> anyhow::Result<()> {
         match self {
-            Self::V1(reader) => reader.read_header().context("failed to read rgssad header"),
-            Self::V3(reader) => reader.read_header().context("failed to read rgss3a header"),
+            Self::V1(reader) => reader.read_header().context("Failed to read rgssad header"),
+            Self::V3(reader) => reader.read_header().context("Failed to read rgss3a header"),
         }
     }
 
@@ -184,11 +184,11 @@ where
             Self::V1(reader) => reader
                 .read_file()
                 .map(|file| file.map(ArchiveFile::V1))
-                .context("failed to read rgssad file"),
+                .context("Failed to read rgssad file"),
             Self::V3(reader) => reader
                 .read_file()
                 .map(|file| file.map(ArchiveFile::V3))
-                .context("failed to read rgss3a file"),
+                .context("Failed to read rgss3a file"),
         }
     }
 }

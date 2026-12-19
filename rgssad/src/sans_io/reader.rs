@@ -242,10 +242,10 @@ impl Reader {
         }
 
         let remaining_usize =
-            usize::try_from(*remaining).expect("remaining bytes cannot fit in a `usize`");
+            usize::try_from(*remaining).expect("Remaining bytes cannot fit in a `usize`");
         let len = std::cmp::min(data.len(), output_buffer.len());
         let len = std::cmp::min(len, remaining_usize);
-        let len_u32 = u32::try_from(len).expect("len cannot fit in a `u32`");
+        let len_u32 = u32::try_from(len).expect("Len cannot fit in a `u32`");
         let output_buffer = &mut output_buffer[..len];
 
         output_buffer.copy_from_slice(&data[..len]);

@@ -14,30 +14,30 @@ mod test {
 
     #[tokio::test]
     async fn reader_smoke() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = TokioReader::new(file);
-        reader.read_header().await.expect("failed to read header");
+        reader.read_header().await.expect("Failed to read header");
 
         // Ensure skipping works.
         let mut num_skipped_files = 0;
-        while let Some(_file) = reader.read_file().await.expect("failed to read file") {
+        while let Some(_file) = reader.read_file().await.expect("Failed to read file") {
             num_skipped_files += 1;
         }
 
         // Reset position and recreate reader.
         let mut file = reader.into_inner();
         file.seek(SeekFrom::Start(0))
-            .expect("failed to seek to start");
+            .expect("Failed to seek to start");
         let mut reader = TokioReader::new(file);
-        reader.read_header().await.expect("failed to read header");
+        reader.read_header().await.expect("Failed to read header");
 
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().await.expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().await.expect("Failed to read file") {
             let mut buffer: Vec<u8> = Vec::new();
             file.read_to_end(&mut buffer)
                 .await
-                .expect("failed to read file");
+                .expect("Failed to read file");
 
             files.push((file.name().to_string(), buffer));
         }
@@ -47,16 +47,16 @@ mod test {
         // Validate with sync impl
         let mut file = reader.into_inner();
         file.seek(SeekFrom::Start(0))
-            .expect("failed to seek to start");
+            .expect("Failed to seek to start");
         let mut reader = crate::Reader::new(file);
-        reader.read_header().expect("failed to read header");
+        reader.read_header().expect("Failed to read header");
 
         let mut files_sync = Vec::new();
-        while let Some(mut file) = reader.read_file().expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().expect("Failed to read file") {
             use std::io::Read;
 
             let mut buffer: Vec<u8> = Vec::new();
-            file.read_to_end(&mut buffer).expect("failed to read file");
+            file.read_to_end(&mut buffer).expect("Failed to read file");
             files_sync.push((file.name().to_string(), buffer));
         }
 
@@ -65,36 +65,36 @@ mod test {
 
     #[tokio::test]
     async fn reader_writer_smoke() {
-        let file = std::fs::read(VX_TEST_GAME).expect("failed to open archive");
+        let file = std::fs::read(VX_TEST_GAME).expect("Failed to open archive");
         let file = std::io::Cursor::new(file);
         let mut reader = TokioReader::new(file);
-        reader.read_header().await.expect("failed to read header");
+        reader.read_header().await.expect("Failed to read header");
 
         // Read entire archive into Vec.
         let mut files = Vec::new();
-        while let Some(mut file) = reader.read_file().await.expect("failed to read file") {
+        while let Some(mut file) = reader.read_file().await.expect("Failed to read file") {
             let mut buffer = Vec::new();
             file.read_to_end(&mut buffer)
                 .await
-                .expect("failed to read file");
+                .expect("Failed to read file");
             files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into new archive.
         let mut new_file = Vec::<u8>::new();
         let mut writer = TokioWriter::new(&mut new_file);
-        writer.write_header().await.expect("failed to write header");
+        writer.write_header().await.expect("Failed to write header");
         for (file_name, file_data) in files.iter() {
             writer
                 .write_file(
                     file_name,
-                    u32::try_from(file_data.len()).expect("file data too large"),
+                    u32::try_from(file_data.len()).expect("File data too large"),
                     &**file_data,
                 )
                 .await
-                .expect("failed to write file");
+                .expect("Failed to write file");
         }
-        writer.finish().await.expect("failed to flush");
+        writer.finish().await.expect("Failed to flush");
 
         let file = reader.into_inner();
 

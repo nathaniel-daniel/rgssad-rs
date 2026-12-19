@@ -49,7 +49,7 @@ impl FromStr for Version {
         match input.as_str() {
             "1" | "xp" | "vx" => Ok(Self::V1),
             "3" | "vx-ace" | "vx ace" | "vxace" | "ace" => Ok(Self::V3),
-            _ => bail!("unknown version \"{input}\". Try \"xp\" or \"vx-ace\""),
+            _ => bail!("Unknown version \"{input}\". Try \"xp\" or \"vx-ace\""),
         }
     }
 }
@@ -77,7 +77,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
                 .map(|extension| {
                     extension
                         .to_str()
-                        .context("output extension is not valid unicode")
+                        .context("Output extension is not valid unicode")
                 })
                 .transpose()?
                 .and_then(|extension| {
@@ -85,7 +85,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
                     Version::from_extension(extension.as_str())
                 });
             extension.context(
-                "failed to determine archive version. Use the --version flag to specify it",
+                "Failed to determine archive version. Use the --version flag to specify it",
             )?
         }
     };
@@ -105,7 +105,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         .create_new(true)
         .write(true)
         .open(&options.output)
-        .with_context(|| format!("failed to open \"{}\"", options.output.display()))?;
+        .with_context(|| format!("Failed to open \"{}\"", options.output.display()))?;
     let mut archive = Archive::new(version, &mut output_file, key)?;
 
     let mut file_entries: Vec<_> = WalkDir::new(&options.input)
@@ -129,14 +129,14 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             let result = (|| {
                 let relative_path =
                     create_relative_path(&options.input, &path).with_context(|| {
-                        format!("failed to create relative path from \"{}\"", path.display())
+                        format!("Failed to create relative path from \"{}\"", path.display())
                     })?;
 
                 let file_metadata = file_entry.metadata().with_context(|| {
-                    format!("failed to get metadata for \"{}\"", path.display())
+                    format!("Failed to get metadata for \"{}\"", path.display())
                 })?;
                 let file_size = u32::try_from(file_metadata.len())
-                    .with_context(|| format!("file \"{}\" is too large", path.display()))?;
+                    .with_context(|| format!("File \"{}\" is too large", path.display()))?;
 
                 anyhow::Ok((path, relative_path, file_size))
             })();
@@ -160,7 +160,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         println!("Packing \"{relative_path}\"");
 
         let mut file =
-            File::open(&path).with_context(|| format!("failed to open \"{}\"", path.display()))?;
+            File::open(&path).with_context(|| format!("Failed to open \"{}\"", path.display()))?;
 
         archive.write_file_data(&relative_path, &mut file)?;
     }
@@ -188,11 +188,11 @@ fn compare_paths_windows(a: &Path, b: &Path) -> std::cmp::Ordering {
 fn create_relative_path(input_path: &Path, file_path: &Path) -> anyhow::Result<String> {
     let relative_path = file_path
         .strip_prefix(input_path)
-        .context("failed to strip base path")?;
+        .context("Failed to strip base path")?;
 
     let relative_path = relative_path
         .to_str()
-        .context("path contains invalid unicode")?;
+        .context("Path contains invalid unicode")?;
 
     // Force windows-style paths.
     let relative_path = relative_path.replace('/', "\\");

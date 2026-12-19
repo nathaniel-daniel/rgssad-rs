@@ -240,7 +240,7 @@ impl Writer3 {
         file_index: usize,
         size: usize,
     ) -> Result<WriterAction3<usize>, Error> {
-        let size_u32 = u32::try_from(size).expect("number of bytes written cannot fit in a `u32`");
+        let size_u32 = u32::try_from(size).expect("Number of bytes written cannot fit in a `u32`");
 
         let (index, remaining, key, counter) = loop {
             match &mut self.state {
