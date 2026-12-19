@@ -116,8 +116,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         .with_context(|| format!("failed to open \"{}\"", options.output.display()))?;
     let mut archive = Archive::new(version, &mut output_file, key)?;
 
-    let file_entries: Vec<_> = WalkDir::new(&options.input)
-        .sort_by_file_name()
+    let mut file_entries: Vec<_> = WalkDir::new(&options.input)
         .into_iter()
         .filter_map(|file_entry| {
             let file_entry = match file_entry {
@@ -154,6 +153,12 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         })
         .collect::<Result<_, _>>()?;
 
+    // The RGSS3 engine stores files in Windows filesystem order,
+    // which is case-insensitive using uppercase collation.
+    //
+    // I haven't tested older engines yet.
+    file_entries.sort_by(|a, b| compare_paths_windows(&a.0, &b.0));
+
     for (_path, relative_path, file_size) in file_entries.iter().cloned() {
         let file_key = keys_file
             .as_ref()
@@ -177,6 +182,20 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     output_file.sync_all()?;
 
     Ok(())
+}
+
+/// Compare paths using case-insensitive ordering in the same way the Windows filesystem does.
+///
+/// Only ASCII is folded; other bytes are compared as-is.
+fn compare_paths_windows(a: &Path, b: &Path) -> std::cmp::Ordering {
+    fn fold(bytes: &[u8]) -> impl Iterator<Item = u8> + '_ {
+        bytes.iter().map(|byte| byte.to_ascii_uppercase())
+    }
+
+    let a = a.as_os_str().as_encoded_bytes();
+    let b = b.as_os_str().as_encoded_bytes();
+
+    fold(a).cmp(fold(b)).then_with(|| a.cmp(b))
 }
 
 fn create_relative_path(input_path: &Path, file_path: &Path) -> anyhow::Result<String> {
