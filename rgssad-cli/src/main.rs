@@ -1,5 +1,6 @@
 mod commands;
 
+use clap::CommandFactory;
 use clap::Parser;
 
 #[derive(Debug, Parser)]
@@ -13,18 +14,16 @@ struct Options {
 enum Subcommand {
     Unpack(self::commands::unpack::Options),
     Pack(self::commands::pack::Options),
+    GenerateCompletions(nd_util::ClapGenerateCompletionOptions),
 }
 
 fn main() -> anyhow::Result<()> {
     let options = Options::parse();
 
     match options.subcommand {
-        Subcommand::Unpack(options) => {
-            self::commands::unpack::exec(options)?;
-        }
-        Subcommand::Pack(options) => {
-            self::commands::pack::exec(options)?;
-        }
+        Subcommand::Unpack(options) => self::commands::unpack::exec(options)?,
+        Subcommand::Pack(options) => self::commands::pack::exec(options)?,
+        Subcommand::GenerateCompletions(options) => options.exec(&mut Options::command())?,
     }
 
     Ok(())
