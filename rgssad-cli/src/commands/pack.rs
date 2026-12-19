@@ -131,7 +131,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
                 return None;
             }
 
-            if version.is_v3() && path.file_name().is_some_and(|name| name == KEYS_FILE_NAME) {
+            if version.is_v3() && file_entry.relative_path() == KEYS_FILE_NAME {
                 return None;
             }
 
