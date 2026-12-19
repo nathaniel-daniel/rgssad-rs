@@ -176,7 +176,7 @@ impl Writer {
             }
         };
 
-        let size_u32 = u32::try_from(size).expect("number of bytes written cannot fit in a `u32`");
+        let size_u32 = u32::try_from(size).expect("Number of bytes written cannot fit in a `u32`");
 
         let space = self.buffer.space();
         crypt_file_data(key, counter, &mut space[..size]);

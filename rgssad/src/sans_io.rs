@@ -40,23 +40,23 @@ pub enum Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            Self::InvalidMagic { magic } => write!(f, "magic number \"{magic:?}\" is invalid"),
-            Self::InvalidVersion { version } => write!(f, "version \"{version}\" is invalid"),
+            Self::InvalidMagic { magic } => write!(f, "Magic number \"{magic:?}\" is invalid"),
+            Self::InvalidVersion { version } => write!(f, "Version \"{version}\" is invalid"),
             Self::FileNameTooLongU32 { len } => write!(
                 f,
-                "file name {len} is too long, max length is {MAX_FILE_NAME_LEN}"
+                "File name {len} is too long, max length is {MAX_FILE_NAME_LEN}"
             ),
             Self::FileNameTooLongUsize { len } => write!(
                 f,
-                "file name {len} is too long, max length is {MAX_FILE_NAME_LEN}"
+                "File name {len} is too long, max length is {MAX_FILE_NAME_LEN}"
             ),
-            Self::InvalidFileName { .. } => write!(f, "invalid file name"),
+            Self::InvalidFileName { .. } => write!(f, "Invalid file name"),
             Self::FileDataSizeMismatch { actual, expected } => write!(
                 f,
-                "file data size mismatch, expected {expected} but got {actual}"
+                "File data size mismatch, expected {expected} but got {actual}"
             ),
             Self::InvalidState => {
-                write!(f, "programmer error, invalid internal state for function")
+                write!(f, "Programmer error, invalid internal state for function")
             }
         }
     }
