@@ -9,6 +9,9 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use walkdir::WalkDir;
 
+use super::keys::KeysFile;
+use super::keys::KEYS_FILE_NAME;
+
 /// The archive version
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
 pub enum Version {
@@ -95,12 +98,23 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         println!("Warning: This archive format cannot be round-tripped.");
     }
 
+    let keys_file_path = options.input.join(KEYS_FILE_NAME);
+    let keys_file = if version.is_v3() {
+        KeysFile::load(&keys_file_path)?
+    } else {
+        None
+    };
+    let key = keys_file
+        .as_ref()
+        .and_then(|file| file.archive_key)
+        .map(|key| key.0);
+
     let mut output_file = File::options()
         .create_new(true)
         .write(true)
         .open(&options.output)
         .with_context(|| format!("failed to open \"{}\"", options.output.display()))?;
-    let mut archive = Archive::new(version, &mut output_file)?;
+    let mut archive = Archive::new(version, &mut output_file, key)?;
 
     let file_entries: Vec<_> = WalkDir::new(&options.input)
         .sort_by_file_name()
@@ -114,6 +128,10 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             let path = file_entry.path().to_path_buf();
 
             if file_type.is_dir() {
+                return None;
+            }
+
+            if version.is_v3() && path.file_name().is_some_and(|name| name == KEYS_FILE_NAME) {
                 return None;
             }
 
@@ -137,8 +155,14 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         .collect::<Result<_, _>>()?;
 
     for (_path, relative_path, file_size) in file_entries.iter().cloned() {
-        archive.add_file(relative_path, file_size);
+        let file_key = keys_file
+            .as_ref()
+            .and_then(|sidecar| sidecar.file_keys.get(&relative_path))
+            .map(|key| key.0);
+
+        archive.add_file(relative_path, file_size, file_key)?;
     }
+    archive.write_file_headers()?;
 
     for (path, relative_path, _file_size) in file_entries.into_iter() {
         println!("Packing \"{relative_path}\"");
@@ -179,6 +203,8 @@ enum Archive<W> {
     },
     V3 {
         writer: rgssad::Writer3<W>,
+        files: Vec<(String, u32, u32)>,
+        index: usize,
     },
 }
 
@@ -186,9 +212,11 @@ impl<W> Archive<W>
 where
     W: Write,
 {
-    fn new(version: Version, writer: W) -> anyhow::Result<Self> {
+    fn new(version: Version, writer: W, key: Option<u32>) -> anyhow::Result<Self> {
         match version {
             Version::V1 => {
+                ensure!(key.is_none(), "Key cannot currently be set for V1 archives");
+
                 let mut writer = rgssad::Writer::new(writer);
                 writer.write_header()?;
 
@@ -199,27 +227,45 @@ where
                 })
             }
             Version::V3 => {
-                // let writer = rgssad::Writer3::new(writer);
+                let key = key.context("No archive key found")?;
 
-                todo!("new v3");
-                /*
+                let mut writer = rgssad::Writer3::new(writer, key);
                 writer.write_header()?;
 
-                Ok(Self::V3 { writer })
-                */
+                Ok(Self::V3 {
+                    writer,
+                    files: Vec::new(),
+                    index: 0,
+                })
             }
         }
     }
 
-    fn add_file(&mut self, file_name: String, file_size: u32) {
+    fn add_file(
+        &mut self,
+        file_name: String,
+        file_size: u32,
+        file_key: Option<u32>,
+    ) -> anyhow::Result<()> {
         match self {
-            Self::V1 { files, .. } => {
-                files.push((file_name, file_size));
-            }
-            Self::V3 { .. } => {
-                todo!("add file v3");
+            Self::V1 { files, .. } => files.push((file_name, file_size)),
+            Self::V3 { writer, files, .. } => {
+                let file_key = file_key.context("Missing file key")?;
+                writer.add_file(file_name.clone(), file_size, file_key)?;
+                files.push((file_name, file_size, file_key));
             }
         }
+
+        Ok(())
+    }
+
+    fn write_file_headers(&mut self) -> anyhow::Result<()> {
+        match self {
+            Self::V1 { .. } => {}
+            Self::V3 { writer, .. } => writer.write_file_headers()?,
+        }
+
+        Ok(())
     }
 
     fn write_file_data<R>(&mut self, file_name: &str, reader: R) -> anyhow::Result<()>
@@ -232,8 +278,12 @@ where
                 files,
                 index,
             } => {
-                let (expected_file_name, file_size) = &files[*index];
-                ensure!(expected_file_name == file_name);
+                let (expected_file_name, file_size) =
+                    files.get(*index).context("File index out of bounds")?;
+                ensure!(
+                    expected_file_name == file_name,
+                    "Expected file \"{expected_file_name}\", got \"{file_name}\""
+                );
 
                 writer.write_file(file_name, *file_size, reader)?;
 
@@ -241,8 +291,23 @@ where
 
                 Ok(())
             }
-            Self::V3 { .. } => {
-                todo!("write v3");
+            Self::V3 {
+                writer,
+                files,
+                index,
+            } => {
+                let (expected_file_name, _file_size, _file_key) =
+                    files.get(*index).context("File index out of bounds")?;
+                ensure!(
+                    expected_file_name == file_name,
+                    "Expected file \"{expected_file_name}\", got \"{file_name}\""
+                );
+
+                writer.write_file_data(*index, reader)?;
+
+                *index += 1;
+
+                Ok(())
             }
         }
     }
@@ -250,7 +315,7 @@ where
     fn finish(&mut self) -> anyhow::Result<()> {
         match self {
             Self::V1 { writer, .. } => writer.finish()?,
-            Self::V3 { writer } => writer.finish()?,
+            Self::V3 { writer, .. } => writer.finish()?,
         }
 
         Ok(())
