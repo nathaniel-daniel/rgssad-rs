@@ -43,6 +43,17 @@ impl<R> Reader3<R> {
     pub fn key(&self) -> Option<u32> {
         self.state_machine.key()
     }
+
+    /// Get the four values of the end-of-table entry.
+    ///
+    /// The values are decoded with the archive key.
+    /// The first value is always `0`, the rest hold no meaning.
+    ///
+    /// # Returns
+    /// This will return `None` if the end-of-table entry has not been read.
+    pub fn terminator(&self) -> Option<[u32; 4]> {
+        self.state_machine.terminator()
+    }
 }
 
 impl<R> Reader3<R>

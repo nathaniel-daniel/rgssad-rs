@@ -15,7 +15,7 @@ use super::keys::KEYS_FILE_NAME;
 use super::keys::KeysFile;
 
 #[derive(Debug, clap::Args)]
-#[command(about = "Unpack an rgssad archive")]
+#[command(about = "Unpack an rgssad archive.")]
 pub struct Options {
     #[arg(help = "The file to unpack")]
     pub input: PathBuf,
