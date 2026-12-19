@@ -1,6 +1,7 @@
 use anyhow::bail;
 use anyhow::ensure;
 use anyhow::Context;
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read;
 use std::io::Seek;
@@ -9,6 +10,10 @@ use std::io::Write;
 use std::path::Component as PathComponent;
 use std::path::Path;
 use std::path::PathBuf;
+
+use super::keys::HexKey;
+use super::keys::KeysFile;
+use super::keys::KEYS_FILE_NAME;
 
 #[derive(Debug, argh::FromArgs)]
 #[argh(subcommand, name = "unpack", description = "unpack an rgssad archive")]
@@ -42,6 +47,11 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     // This exists, as we just created it.
     let output = std::fs::canonicalize(&options.output)?;
 
+    let mut keys_file = KeysFile {
+        archive_key: reader.key().map(HexKey),
+        file_keys: BTreeMap::new(),
+    };
+
     let mut last_error = Ok(());
     while let Some(mut file) = reader.read_file()? {
         println!("Extracting \"{}\"", file.name());
@@ -58,7 +68,13 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         };
 
         match extract_file(&mut file, &out_path) {
-            Ok(()) => {}
+            Ok(()) => {
+                if let Some(key) = file.key() {
+                    // Force stored paths to be Windows-style.
+                    let file_name = file.name().replace('/', "\\");
+                    keys_file.file_keys.insert(file_name, HexKey(key));
+                }
+            }
             Err(error) => {
                 eprintln!("  {error}, skipping");
                 last_error = Err(error).with_context(|| {
@@ -71,6 +87,10 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
                 continue;
             }
         }
+    }
+
+    if keys_file.archive_key.is_some() {
+        keys_file.save(&output.join(KEYS_FILE_NAME))?;
     }
 
     last_error
@@ -163,6 +183,18 @@ where
         }
     }
 
+    /// Get the archive's global key.
+    ///
+    /// # Returns
+    /// This will return `None` if the archive is not version 3,
+    /// or if the header has not been read.
+    pub fn key(&self) -> Option<u32> {
+        match self {
+            Self::V1(_) => None,
+            Self::V3(reader) => reader.key(),
+        }
+    }
+
     /// Read an archive file.
     pub fn read_file(&mut self) -> anyhow::Result<Option<ArchiveFile<'_, R>>> {
         match self {
@@ -190,6 +222,14 @@ impl<R> ArchiveFile<'_, R> {
         match self {
             Self::V1(file) => file.name(),
             Self::V3(file) => file.name(),
+        }
+    }
+
+    /// The file's key, if the archive is version 3.
+    pub fn key(&self) -> Option<u32> {
+        match self {
+            Self::V1(_) => None,
+            Self::V3(file) => Some(file.key()),
         }
     }
 }
