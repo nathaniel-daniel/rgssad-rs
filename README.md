@@ -83,6 +83,10 @@ Packing may be done with the following:
 rgssad-cli pack path-to-directory path-to-new-archive.rgssad
 ```
 
+The archive version is inferred from the output file extension
+(`.rgssad`/`.rgss2a` for version 1, `.rgss3a` for version 3),
+or may be set explicitly with `--version`.
+
 ## Testing
 Currently, only `rgssad` has tests; the CLI is not tested.
 Tests may be run with the following command:
