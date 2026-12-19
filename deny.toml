@@ -12,7 +12,7 @@ ignore = []
 [licenses]
 confidence-threshold = 0.93
 private = { ignore = true }
-allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "Unicode-DFS-2016"]
+allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
 
 [[licenses.clarify]]
 name = "ring"
@@ -33,7 +33,11 @@ license-files = [{ path = "COPYRIGHT", hash = 0x39f8ad31 }]
 [bans]
 multiple-versions = "deny"
 highlight = "all"
-skip = []
+skip = [
+  { name = "windows-sys", version = "0.101.0" },
+  { name = "windows-link", version = "0.101.0" },
+  { name = "syn", version = "2.0.119" },
+]
 
 [sources]
 unknown-registry = "warn"
