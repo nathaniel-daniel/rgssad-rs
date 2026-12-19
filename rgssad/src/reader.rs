@@ -1,3 +1,4 @@
+use crate::sans_io::FileHeader;
 use crate::sans_io::ReaderAction;
 use crate::Error;
 use std::io::Read;
@@ -42,7 +43,7 @@ where
 {
     /// Read and validate the header.
     ///
-    /// After this returns, call [`Reader::read_file`] to read through entries.
+    /// After this returns, call [`Reader::read_file`] to read through files.
     /// This function is a NOP if the header has already been read.
     pub fn read_header(&mut self) -> Result<(), Error> {
         loop {
@@ -59,7 +60,7 @@ where
     }
 
     /// Read the next file from this archive.
-    pub fn read_file(&mut self) -> Result<Option<File<R>>, Error> {
+    pub fn read_file(&mut self) -> Result<Option<File<'_, R>>, Error> {
         loop {
             match self.state_machine.step_read_file_header()? {
                 ReaderAction::Read(size) => {
@@ -83,12 +84,10 @@ where
                     self.state_machine.finish_seek();
                 }
                 ReaderAction::Done(file_header) => {
-                    let size = file_header.size;
                     return Ok(Some(File {
-                        name: file_header.name,
-                        size,
                         state_machine: &mut self.state_machine,
                         reader: &mut self.reader,
+                        header: file_header,
                     }));
                 }
             }
@@ -99,25 +98,21 @@ where
 /// An file in an rgssad file
 #[derive(Debug)]
 pub struct File<'a, R> {
-    /// The file path.
-    name: String,
-
-    /// The file size.
-    size: u32,
-
     reader: &'a mut R,
     state_machine: &'a mut crate::sans_io::Reader,
+
+    header: FileHeader,
 }
 
 impl<R> File<'_, R> {
     /// The file path
     pub fn name(&self) -> &str {
-        self.name.as_str()
+        self.header.name.as_str()
     }
 
     /// The file size
     pub fn size(&self) -> u32 {
-        self.size
+        self.header.size
     }
 }
 
@@ -130,7 +125,7 @@ where
             let action = self
                 .state_machine
                 .step_read_file_data(buffer)
-                .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error))?;
+                .map_err(std::io::Error::other)?;
 
             match action {
                 ReaderAction::Read(size) => {

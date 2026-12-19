@@ -3,10 +3,16 @@ use anyhow::ensure;
 use anyhow::Context;
 use std::fs::File;
 use std::io::Read;
+use std::io::Seek;
+use std::io::SeekFrom;
 use std::io::Write;
 use std::path::Component as PathComponent;
 use std::path::Path;
 use std::path::PathBuf;
+
+use super::keys::HexKey;
+use super::keys::KeysFile;
+use super::keys::KEYS_FILE_NAME;
 
 #[derive(Debug, argh::FromArgs)]
 #[argh(subcommand, name = "unpack", description = "unpack an rgssad archive")]
@@ -26,7 +32,7 @@ pub struct Options {
 
 pub fn exec(options: Options) -> anyhow::Result<()> {
     let file = File::open(options.input)?;
-    let mut reader = rgssad::Reader::new(file);
+    let mut reader = Archive::new(file)?;
     reader.read_header()?;
 
     std::fs::create_dir_all(&options.output).with_context(|| {
@@ -39,6 +45,10 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     // This creates a UNC path on Windows, which is helpful when dealing with long paths.
     // This exists, as we just created it.
     let output = std::fs::canonicalize(&options.output)?;
+
+    let keys_file = KeysFile {
+        archive_key: reader.key().map(HexKey),
+    };
 
     let mut last_error = Ok(());
     while let Some(mut file) = reader.read_file()? {
@@ -55,20 +65,21 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             }
         };
 
-        match extract_file(&mut file, &out_path) {
-            Ok(()) => {}
-            Err(error) => {
-                eprintln!("  {error}, skipping");
-                last_error = Err(error).with_context(|| {
-                    format!(
-                        "failed to extract \"{}\" to \"{}\"",
-                        file.name(),
-                        out_path.display()
-                    )
-                });
-                continue;
-            }
+        if let Err(error) = extract_file(&mut file, &out_path) {
+            eprintln!("  {error}, skipping");
+            last_error = Err(error).with_context(|| {
+                format!(
+                    "failed to extract \"{}\" to \"{}\"",
+                    file.name(),
+                    out_path.display()
+                )
+            });
+            continue;
         }
+    }
+
+    if keys_file.archive_key.is_some() {
+        keys_file.save(&output.join(KEYS_FILE_NAME))?;
     }
 
     last_error
@@ -128,4 +139,100 @@ fn extract_file(entry: &mut impl Read, out_path: &Path) -> anyhow::Result<()> {
     file.sync_all()?;
 
     Ok(())
+}
+
+#[derive(Debug)]
+enum Archive<R> {
+    V1(rgssad::Reader<R>),
+    V3(rgssad::Reader3<R>),
+}
+
+impl<R> Archive<R>
+where
+    R: Read + Seek,
+{
+    /// Make a new archive.
+    pub fn new(mut file: R) -> anyhow::Result<Self> {
+        let mut buffer = [0; 8];
+        file.read_exact(&mut buffer)?;
+        file.seek(SeekFrom::Start(0))?;
+
+        match &buffer {
+            b"RGSSAD\x00\x01" => Ok(Self::V1(rgssad::Reader::new(file))),
+            b"RGSSAD\x00\x03" => Ok(Self::V3(rgssad::Reader3::new(file))),
+            _ => bail!("unknown magic \"{buffer:?}\""),
+        }
+    }
+
+    /// Read the header.
+    pub fn read_header(&mut self) -> anyhow::Result<()> {
+        match self {
+            Self::V1(reader) => reader.read_header().context("failed to read rgssad header"),
+            Self::V3(reader) => reader.read_header().context("failed to read rgss3a header"),
+        }
+    }
+
+    /// Get the archive's global key.
+    ///
+    /// # Returns
+    /// This will return `None` if the archive is not version 3,
+    /// or if the header has not been read.
+    pub fn key(&self) -> Option<u32> {
+        match self {
+            Self::V1(_) => None,
+            Self::V3(reader) => reader.key(),
+        }
+    }
+
+    /// Read an archive file.
+    pub fn read_file(&mut self) -> anyhow::Result<Option<ArchiveFile<'_, R>>> {
+        match self {
+            Self::V1(reader) => reader
+                .read_file()
+                .map(|file| file.map(ArchiveFile::V1))
+                .context("failed to read rgssad file"),
+            Self::V3(reader) => reader
+                .read_file()
+                .map(|file| file.map(ArchiveFile::V3))
+                .context("failed to read rgss3a file"),
+        }
+    }
+}
+
+#[derive(Debug)]
+enum ArchiveFile<'a, R> {
+    V1(rgssad::File<'a, R>),
+    V3(rgssad::File3<'a, R>),
+}
+
+impl<R> ArchiveFile<'_, R> {
+    /// The file path
+    pub fn name(&self) -> &str {
+        match self {
+            Self::V1(file) => file.name(),
+            Self::V3(file) => file.name(),
+        }
+    }
+
+    /*
+    /// The file's key, if the archive is version 3.
+    pub fn key(&self) -> Option<u32> {
+        match self {
+            Self::V1(_) => None,
+            Self::V3(file) => Some(file.key()),
+        }
+    }
+    */
+}
+
+impl<R> Read for ArchiveFile<'_, R>
+where
+    R: Read + Seek,
+{
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::V1(file) => file.read(buffer),
+            Self::V3(file) => file.read(buffer),
+        }
+    }
 }
