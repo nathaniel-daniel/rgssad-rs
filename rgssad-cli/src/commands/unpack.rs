@@ -1,6 +1,6 @@
+use anyhow::Context;
 use anyhow::bail;
 use anyhow::ensure;
-use anyhow::Context;
 use std::fs::File;
 use std::io::Read;
 use std::io::Seek;
@@ -11,8 +11,8 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use super::keys::HexKey;
-use super::keys::KeysFile;
 use super::keys::KEYS_FILE_NAME;
+use super::keys::KeysFile;
 
 #[derive(Debug, clap::Args)]
 #[command(about = "Unpack an rgssad archive")]

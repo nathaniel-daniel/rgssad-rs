@@ -1,9 +1,9 @@
 use anyhow::Context;
-use serde::de::Error as _;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
 use serde::Serializer;
+use serde::de::Error as _;
 use std::path::Path;
 
 /// The name of the key file.

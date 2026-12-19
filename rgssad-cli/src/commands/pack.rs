@@ -1,6 +1,6 @@
+use anyhow::Context;
 use anyhow::bail;
 use anyhow::ensure;
-use anyhow::Context;
 use std::fs::File;
 use std::io::Read;
 use std::io::Write;
@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use walkdir::WalkDir;
 
-use super::keys::KeysFile;
 use super::keys::KEYS_FILE_NAME;
+use super::keys::KeysFile;
 
 /// The archive version
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]

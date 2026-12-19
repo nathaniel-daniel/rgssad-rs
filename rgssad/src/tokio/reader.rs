@@ -1,10 +1,10 @@
+use crate::Error;
 use crate::sans_io::FileHeader;
 use crate::sans_io::ReaderAction;
-use crate::Error;
 use std::pin::Pin;
-use std::task::ready;
 use std::task::Context;
 use std::task::Poll;
+use std::task::ready;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncSeek;

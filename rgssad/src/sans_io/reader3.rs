@@ -1,16 +1,16 @@
 use super::Error;
 use super::FileHeader3;
 use super::ReaderAction3;
-use crate::crypt_file_data;
-use crate::crypt_name_bytes3;
 use crate::HEADER_LEN3;
 use crate::HEADER_LEN3_USIZE;
 use crate::KEY_LEN_USIZE;
 use crate::MAGIC;
 use crate::MAGIC_LEN_USIZE;
 use crate::U32_LEN;
-use crate::VERSION3;
 use crate::VERSION_LEN_USIZE;
+use crate::VERSION3;
+use crate::crypt_file_data;
+use crate::crypt_name_bytes3;
 
 const DEFAULT_BUFFER_CAPACITY: usize = 10 * 1024;
 const HEADER_LEN3_U64: u64 = HEADER_LEN3 as u64;

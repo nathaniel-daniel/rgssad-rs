@@ -1,6 +1,6 @@
+use crate::Error;
 use crate::sans_io::FileHeader3;
 use crate::sans_io::ReaderAction3;
-use crate::Error;
 use std::io::Read;
 use std::io::Seek;
 use std::io::SeekFrom;

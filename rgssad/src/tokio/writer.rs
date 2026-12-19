@@ -1,5 +1,5 @@
-use crate::sans_io::WriterAction;
 use crate::Error;
+use crate::sans_io::WriterAction;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWrite;
