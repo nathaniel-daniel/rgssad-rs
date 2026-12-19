@@ -434,7 +434,7 @@ mod test {
         while let Some(mut file) = reader.read_file().expect("failed to read file") {
             let mut buffer = Vec::new();
             file.read_to_end(&mut buffer).expect("failed to read file");
-            files.push((file.name().to_string(), buffer, file.key()));
+            files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into a new archive.
@@ -442,10 +442,10 @@ mod test {
         let mut writer = Writer3::new(&mut new_file, reader.key().expect("missing key"));
         writer.write_header().expect("failed to write header");
         let mut file_data_list = Vec::with_capacity(files.len());
-        for (file_name, file_data, file_key) in files.into_iter() {
+        for (file_name, file_data) in files.into_iter() {
             let file_size = u32::try_from(file_data.len()).expect("file data too large");
             writer
-                .add_file(file_name, file_size, file_key)
+                .add_file(file_name, file_size)
                 .expect("failed to add file");
             file_data_list.push(file_data);
         }
@@ -527,7 +527,7 @@ mod test {
         while let Some(mut file) = reader.read_file().expect("failed to read file") {
             let mut buffer = Vec::new();
             file.read_to_end(&mut buffer).expect("failed to read file");
-            files.push((file.name().to_string(), buffer, file.key()));
+            files.push((file.name().to_string(), buffer));
         }
 
         // Write all files into new archive.
@@ -546,10 +546,10 @@ mod test {
         }
 
         let mut file_data_list = Vec::with_capacity(files.len());
-        for (file_name, file_data, file_key) in files {
+        for (file_name, file_data) in files {
             let file_size = u32::try_from(file_data.len()).expect("file data too large");
             writer
-                .add_file(file_name, file_size, file_key)
+                .add_file(file_name, file_size)
                 .expect("failed to add file");
             file_data_list.push(file_data);
         }

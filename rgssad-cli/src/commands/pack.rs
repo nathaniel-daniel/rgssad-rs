@@ -160,12 +160,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     file_entries.sort_by(|a, b| compare_paths_windows(&a.0, &b.0));
 
     for (_path, relative_path, file_size) in file_entries.iter().cloned() {
-        let file_key = keys_file
-            .as_ref()
-            .and_then(|sidecar| sidecar.file_keys.get(&relative_path))
-            .map(|key| key.0);
-
-        archive.add_file(relative_path, file_size, file_key)?;
+        archive.add_file(relative_path, file_size)?;
     }
     archive.write_file_headers()?;
 
@@ -222,7 +217,7 @@ enum Archive<W> {
     },
     V3 {
         writer: rgssad::Writer3<W>,
-        files: Vec<(String, u32, u32)>,
+        files: Vec<(String, u32)>,
         index: usize,
     },
 }
@@ -260,18 +255,12 @@ where
         }
     }
 
-    fn add_file(
-        &mut self,
-        file_name: String,
-        file_size: u32,
-        file_key: Option<u32>,
-    ) -> anyhow::Result<()> {
+    fn add_file(&mut self, file_name: String, file_size: u32) -> anyhow::Result<()> {
         match self {
             Self::V1 { files, .. } => files.push((file_name, file_size)),
             Self::V3 { writer, files, .. } => {
-                let file_key = file_key.context("Missing file key")?;
-                writer.add_file(file_name.clone(), file_size, file_key)?;
-                files.push((file_name, file_size, file_key));
+                writer.add_file(file_name.clone(), file_size)?;
+                files.push((file_name, file_size));
             }
         }
 
@@ -315,7 +304,7 @@ where
                 files,
                 index,
             } => {
-                let (expected_file_name, _file_size, _file_key) =
+                let (expected_file_name, _file_size) =
                     files.get(*index).context("File index out of bounds")?;
                 ensure!(
                     expected_file_name == file_name,

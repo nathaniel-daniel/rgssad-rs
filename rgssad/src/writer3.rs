@@ -75,8 +75,8 @@ where
     /// This only tells the writer about the file.
     /// Writing the file metadata and data is done separately.
     /// This can only be called before file header writing begins.
-    pub fn add_file(&mut self, name: String, size: u32, key: u32) -> Result<(), Error> {
-        self.state_machine.add_file(name, size, key)?;
+    pub fn add_file(&mut self, name: String, size: u32) -> Result<(), Error> {
+        self.state_machine.add_file(name, size)?;
         Ok(())
     }
 
