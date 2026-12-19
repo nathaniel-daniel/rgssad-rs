@@ -26,15 +26,14 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         any_mismatched |= !matched;
     }
 
-    // The engine fills the rest of the end-of-table entry with the RNG sequence,
-    // after skipping one value.
     let terminator = reader
         .terminator()
         .context("Archive is missing its end-of-table entry")?;
     let archive_key = reader.key().context("Archive key is missing")?;
 
-    // IDK where this call goes.
-    rng.next_u32();
+    let matched = archive_key == rng.next_u32().wrapping_mul(9).wrapping_add(3);
+    println!("Archive key: {}", bool_to_status_str(matched));
+    any_mismatched |= !matched;
 
     for (index, value) in terminator.iter().enumerate().skip(1) {
         let expected = rng.next_u32() ^ archive_key;
