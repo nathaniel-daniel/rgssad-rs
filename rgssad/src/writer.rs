@@ -1,5 +1,5 @@
-use crate::sans_io::WriterAction;
 use crate::Error;
+use crate::sans_io::WriterAction;
 use std::io::Read;
 use std::io::Write;
 

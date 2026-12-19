@@ -1,6 +1,6 @@
+use anyhow::Context;
 use anyhow::bail;
 use anyhow::ensure;
-use anyhow::Context;
 use std::fs::File;
 use std::io::Read;
 use std::io::Write;
@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use walkdir::WalkDir;
 
-use super::keys::KeysFile;
 use super::keys::KEYS_FILE_NAME;
+use super::keys::KeysFile;
 
 /// The archive version
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
@@ -54,20 +54,16 @@ impl FromStr for Version {
     }
 }
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(
-    subcommand,
-    name = "pack",
-    description = "pack a directory into an archive"
-)]
+#[derive(Debug, clap::Args)]
+#[command(about = "Pack a directory into an archive")]
 pub struct Options {
-    #[argh(positional, description = "the path to the folder to pack")]
+    #[arg(help = "The path to the folder to pack")]
     pub input: PathBuf,
 
-    #[argh(positional, description = "the output file path")]
+    #[arg(help = "The output file path")]
     pub output: PathBuf,
 
-    #[argh(option, description = "the archive version")]
+    #[arg(long, help = "The archive version")]
     pub version: Option<Version>,
 }
 

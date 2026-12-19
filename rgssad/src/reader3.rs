@@ -1,6 +1,6 @@
+use crate::Error;
 use crate::sans_io::FileHeader3;
 use crate::sans_io::ReaderAction3;
-use crate::Error;
 use std::io::Read;
 use std::io::Seek;
 use std::io::SeekFrom;
@@ -42,6 +42,17 @@ impl<R> Reader3<R> {
     /// This will return `None` if the header has not been read.
     pub fn key(&self) -> Option<u32> {
         self.state_machine.key()
+    }
+
+    /// Get the three values of the end-of-table entry.
+    ///
+    /// The values are decoded with the archive key.
+    /// These hold no meaning.
+    ///
+    /// # Returns
+    /// This will return `None` if the end-of-table entry has not been read.
+    pub fn terminator(&self) -> Option<[u32; 3]> {
+        self.state_machine.terminator()
     }
 }
 

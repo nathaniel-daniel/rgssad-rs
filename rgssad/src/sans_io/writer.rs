@@ -1,8 +1,5 @@
 use super::Error;
 use super::WriterAction;
-use crate::crypt_file_data;
-use crate::crypt_name_bytes;
-use crate::crypt_u32;
 use crate::DEFAULT_KEY;
 use crate::HEADER_LEN;
 use crate::MAGIC;
@@ -10,6 +7,9 @@ use crate::MAGIC_LEN_USIZE;
 use crate::MAX_FILE_NAME_LEN_USIZE;
 use crate::U32_LEN;
 use crate::VERSION;
+use crate::crypt_file_data;
+use crate::crypt_name_bytes;
+use crate::crypt_u32;
 
 const DEFAULT_BUFFER_CAPACITY: usize = 10 * 1024;
 

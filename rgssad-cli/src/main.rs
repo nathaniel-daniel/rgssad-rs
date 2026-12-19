@@ -1,29 +1,31 @@
 mod commands;
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(description = "an extractor for rgssad archives")]
+use clap::CommandFactory;
+use clap::Parser;
+
+#[derive(Debug, Parser)]
+#[command(about = "An extractor for rgssad archives")]
 struct Options {
-    #[argh(subcommand)]
+    #[command(subcommand)]
     subcommand: Subcommand,
 }
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(subcommand)]
+#[derive(Debug, clap::Subcommand)]
 enum Subcommand {
     Unpack(self::commands::unpack::Options),
     Pack(self::commands::pack::Options),
+    GenerateCompletions(nd_util::ClapGenerateCompletionOptions),
+    TamperCheck(self::commands::tamper_check::Options),
 }
 
 fn main() -> anyhow::Result<()> {
-    let options: Options = argh::from_env();
+    let options = Options::parse();
 
     match options.subcommand {
-        Subcommand::Unpack(options) => {
-            self::commands::unpack::exec(options)?;
-        }
-        Subcommand::Pack(options) => {
-            self::commands::pack::exec(options)?;
-        }
+        Subcommand::Unpack(options) => self::commands::unpack::exec(options)?,
+        Subcommand::Pack(options) => self::commands::pack::exec(options)?,
+        Subcommand::GenerateCompletions(options) => options.exec(&mut Options::command())?,
+        Subcommand::TamperCheck(options) => self::commands::tamper_check::exec(options)?,
     }
 
     Ok(())

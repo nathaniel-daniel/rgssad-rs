@@ -1,6 +1,6 @@
+use anyhow::Context;
 use anyhow::bail;
 use anyhow::ensure;
-use anyhow::Context;
 use std::fs::File;
 use std::io::Read;
 use std::io::Seek;
@@ -11,22 +11,16 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use super::keys::HexKey;
-use super::keys::KeysFile;
 use super::keys::KEYS_FILE_NAME;
+use super::keys::KeysFile;
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(subcommand, name = "unpack", description = "unpack an rgssad archive")]
+#[derive(Debug, clap::Args)]
+#[command(about = "Unpack an rgssad archive.")]
 pub struct Options {
-    #[argh(positional, description = "the file to unpack")]
+    #[arg(help = "The file to unpack")]
     pub input: PathBuf,
 
-    #[argh(
-        option,
-        description = "the output directory",
-        short = 'o',
-        long = "output",
-        default = "PathBuf::from(\".\")"
-    )]
+    #[arg(short, long, default_value = ".", help = "The output directory")]
     pub output: PathBuf,
 }
 
