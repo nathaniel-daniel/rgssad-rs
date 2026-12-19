@@ -77,13 +77,13 @@ cargo install --force --git https://github.com/nathaniel-daniel/rgssad-rs
 Unpacking may be done with the following:
 
 ```bash
-rgssad-cli unpack path-to-archive.rgssad -o path-to-output-directory
+rgssad unpack path-to-archive.rgssad -o path-to-output-directory
 ```
 
 Packing may be done with the following:
 
 ```bash
-rgssad-cli pack path-to-directory path-to-new-archive.rgssad
+rgssad pack path-to-directory path-to-new-archive.rgssad
 ```
 
 The archive version is inferred from the output file extension
