@@ -3,6 +3,10 @@ use anyhow::ensure;
 use std::fs::File;
 use std::path::PathBuf;
 
+fn bool_to_status_str(value: bool) -> &'static str {
+    if value { "OK" } else { "MISMATCH" }
+}
+
 #[derive(Debug, clap::Args)]
 #[command(about = "Check if an rgss3a file has been tampered with.")]
 pub struct Options {
@@ -17,8 +21,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     let mut any_mismatched = false;
     while let Some(file) = reader.read_file()? {
         let matched = file.key() == rng.next_u32();
-        let status_str = if matched { "OK" } else { "MISMATCH" };
-        println!("{}: {}", file.name(), status_str);
+        println!("{}: {}", file.name(), bool_to_status_str(matched));
 
         any_mismatched |= !matched;
     }
@@ -29,13 +32,16 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         .terminator()
         .context("Archive is missing its end-of-table entry")?;
     let archive_key = reader.key().context("Archive key is missing")?;
+
+    // IDK where this call goes.
     rng.next_u32();
+
     for (index, value) in terminator.iter().enumerate().skip(1) {
         let expected = rng.next_u32() ^ archive_key;
         let matched = *value == expected;
         println!(
             "end-of-table field {index}: {}",
-            if matched { "OK" } else { "MISMATCH" }
+            bool_to_status_str(matched)
         );
         any_mismatched |= !matched;
     }
