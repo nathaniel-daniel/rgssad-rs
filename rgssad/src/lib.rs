@@ -1,5 +1,7 @@
 // #[warn(clippy::arithmetic_side_effects)]
 
+/// An implementation of the pseudo-random number generator used by the Microsoft C runtime.
+pub mod msvc_rng;
 /// The archive reader.
 pub mod reader;
 /// The archive reader for a vx ace game.
@@ -14,6 +16,7 @@ pub mod writer;
 /// The archive writer for a vx ace game.
 pub mod writer3;
 
+pub use self::msvc_rng::MsvcRand;
 pub use self::reader::File;
 pub use self::reader::Reader;
 pub use self::reader3::File3;
