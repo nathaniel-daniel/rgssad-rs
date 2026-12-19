@@ -23,7 +23,7 @@ pub struct Reader3 {
     state: State,
     position: u64,
     key: Option<u32>,
-    terminator: Option<[u32; 4]>,
+    terminator: Option<[u32; 3]>,
     next_file_header_position: Option<u64>,
 }
 
@@ -70,14 +70,14 @@ impl Reader3 {
         self.key
     }
 
-    /// Get the four values of the end-of-table entry.
+    /// Get the three values of the end-of-table entry.
     ///
     /// The values are decoded with the archive key.
-    /// The first value is always `0`, the rest hold no meaning.
+    /// These hold no meaning.
     ///
     /// # Returns
     /// This will return `None` if the end-of-table entry has not been read.
-    pub fn terminator(&self) -> Option<[u32; 4]> {
+    pub fn terminator(&self) -> Option<[u32; 3]> {
         self.terminator
     }
 
@@ -190,7 +190,7 @@ impl Reader3 {
             self.buffer.consume(expected_size);
             self.position += expected_size_u64;
 
-            self.terminator = Some([offset, size, file_key, name_len]);
+            self.terminator = Some([size, file_key, name_len]);
             self.next_file_header_position = None;
             return Ok(ReaderAction3::Done(None));
         }

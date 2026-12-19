@@ -35,7 +35,7 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     println!("Archive key: {}", bool_to_status_str(matched));
     any_mismatched |= !matched;
 
-    for (index, value) in terminator.iter().enumerate().skip(1) {
+    for (index, value) in terminator.iter().enumerate() {
         let expected = rng.next_u32() ^ archive_key;
         let matched = *value == expected;
         println!(
