@@ -1,8 +1,7 @@
 # rgssad-rs
 
 A Rust library for reading and writing RPGMaker XP, VX, and VX ACE archives from Rust.
-This currently includes complete support for "rgssad", "rgss2a" files and
-partial support for "rgss3a" files.
+This currently includes complete support for "rgssad", "rgss2a", and "rgss3a" files.
 
 ## Example
 
