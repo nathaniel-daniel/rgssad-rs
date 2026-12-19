@@ -259,8 +259,8 @@ impl Writer3 {
                         match self.files.get(*expected_file_index) {
                             Some(value) => value,
                             None => {
-                                // We are done, the index has been advanced over all files.
-                                return Ok(WriterAction3::Done(0));
+                                // We are already done, the index has been advanced over all files.
+                                return Err(Error::InvalidState);
                             }
                         };
 
