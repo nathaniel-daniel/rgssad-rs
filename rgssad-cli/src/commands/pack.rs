@@ -94,10 +94,6 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         }
     };
 
-    if version.is_v3() {
-        println!("Warning: This archive format cannot be round-tripped.");
-    }
-
     let keys_file_path = options.input.join(KEYS_FILE_NAME);
     let keys_file = if version.is_v3() {
         KeysFile::load(&keys_file_path)?

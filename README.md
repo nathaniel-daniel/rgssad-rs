@@ -4,14 +4,6 @@ A Rust library for reading and writing RPGMaker XP, VX, and VX ACE archives from
 This currently includes complete support for "rgssad", "rgss2a" files and
 partial support for "rgss3a" files.
 
-## Limitations
-
-Currently, the entire format of an "rgss3a" file is not known.
-After the last file header with a 0 offset, there are 12 bytes of unknown purpose.
-It is possible that it's just garbage data, but these bytes may have an unknown purpose like a checksum.
-This means that files cannot be round tripped while remaining byte-for-byte compatible.
-In practice, written files seem to work fine.
-
 ## Example
 
 ```rust
