@@ -1,7 +1,6 @@
 use anyhow::bail;
 use anyhow::ensure;
 use anyhow::Context;
-use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read;
 use std::io::Seek;
@@ -47,9 +46,8 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     // This exists, as we just created it.
     let output = std::fs::canonicalize(&options.output)?;
 
-    let mut keys_file = KeysFile {
+    let keys_file = KeysFile {
         archive_key: reader.key().map(HexKey),
-        file_keys: BTreeMap::new(),
     };
 
     let mut last_error = Ok(());
@@ -67,25 +65,16 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             }
         };
 
-        match extract_file(&mut file, &out_path) {
-            Ok(()) => {
-                if let Some(key) = file.key() {
-                    // Force stored paths to be Windows-style.
-                    let file_name = file.name().replace('/', "\\");
-                    keys_file.file_keys.insert(file_name, HexKey(key));
-                }
-            }
-            Err(error) => {
-                eprintln!("  {error}, skipping");
-                last_error = Err(error).with_context(|| {
-                    format!(
-                        "failed to extract \"{}\" to \"{}\"",
-                        file.name(),
-                        out_path.display()
-                    )
-                });
-                continue;
-            }
+        if let Err(error) = extract_file(&mut file, &out_path) {
+            eprintln!("  {error}, skipping");
+            last_error = Err(error).with_context(|| {
+                format!(
+                    "failed to extract \"{}\" to \"{}\"",
+                    file.name(),
+                    out_path.display()
+                )
+            });
+            continue;
         }
     }
 
@@ -225,6 +214,7 @@ impl<R> ArchiveFile<'_, R> {
         }
     }
 
+    /*
     /// The file's key, if the archive is version 3.
     pub fn key(&self) -> Option<u32> {
         match self {
@@ -232,6 +222,7 @@ impl<R> ArchiveFile<'_, R> {
             Self::V3(file) => Some(file.key()),
         }
     }
+    */
 }
 
 impl<R> Read for ArchiveFile<'_, R>

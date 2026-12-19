@@ -4,7 +4,6 @@ use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;
 use serde::Serializer;
-use std::collections::BTreeMap;
 use std::path::Path;
 
 /// The name of the key file.
@@ -52,10 +51,6 @@ pub struct KeysFile {
     /// The archive's global key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_key: Option<HexKey>,
-
-    /// The per-file keys, keyed by the file name stored in the archive.
-    #[serde(default)]
-    pub file_keys: BTreeMap<String, HexKey>,
 }
 
 impl KeysFile {
