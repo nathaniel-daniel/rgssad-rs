@@ -4,6 +4,11 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 
+[[bin]]
+name = "rgssad"
+path = "src/main.rs"
+doc = false
+
 [dependencies]
 anyhow = "1.0.89"
 argh = "0.1.12"
