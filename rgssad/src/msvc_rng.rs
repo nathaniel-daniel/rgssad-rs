@@ -39,7 +39,7 @@ impl MsvcRand {
     ///
     /// This matches the return value of the Microsoft C runtime's `rand`,
     /// which is always in the range `0..=0x7FFF`.
-    pub fn next(&mut self) -> u32 {
+    pub fn next_u32(&mut self) -> u32 {
         self.state = self
             .state
             .wrapping_mul(Self::MULTIPLIER)
@@ -70,7 +70,7 @@ mod test {
         ];
 
         for expected in expected {
-            assert_eq!(rand.next(), expected);
+            assert_eq!(rand.next_u32(), expected);
         }
     }
 
@@ -79,7 +79,7 @@ mod test {
         let mut rand = MsvcRand::new_with_seed(0);
 
         for _ in 0..1000 {
-            assert!(rand.next() <= 0x7FFF);
+            assert!(rand.next_u32() <= 0x7FFF);
         }
     }
 }

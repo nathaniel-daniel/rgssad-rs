@@ -120,7 +120,7 @@ impl Writer3 {
         }
         let name_len_u32 = u32::try_from(name_len).unwrap();
 
-        let key = self.rand.next();
+        let key = self.rand.next_u32();
 
         self.files.push((name, size, key));
         self.data_position += (u32::try_from(U32_LEN).unwrap() * 4) + name_len_u32;
