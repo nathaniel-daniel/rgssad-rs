@@ -1,21 +1,22 @@
 mod commands;
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(description = "an extractor for rgssad archives")]
+use clap::Parser;
+
+#[derive(Debug, Parser)]
+#[command(about = "An extractor for rgssad archives")]
 struct Options {
-    #[argh(subcommand)]
+    #[command(subcommand)]
     subcommand: Subcommand,
 }
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(subcommand)]
+#[derive(Debug, clap::Subcommand)]
 enum Subcommand {
     Unpack(self::commands::unpack::Options),
     Pack(self::commands::pack::Options),
 }
 
 fn main() -> anyhow::Result<()> {
-    let options: Options = argh::from_env();
+    let options = Options::parse();
 
     match options.subcommand {
         Subcommand::Unpack(options) => {

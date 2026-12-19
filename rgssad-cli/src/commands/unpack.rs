@@ -14,19 +14,13 @@ use super::keys::HexKey;
 use super::keys::KeysFile;
 use super::keys::KEYS_FILE_NAME;
 
-#[derive(Debug, argh::FromArgs)]
-#[argh(subcommand, name = "unpack", description = "unpack an rgssad archive")]
+#[derive(Debug, clap::Args)]
+#[command(about = "Unpack an rgssad archive")]
 pub struct Options {
-    #[argh(positional, description = "the file to unpack")]
+    #[arg(help = "The file to unpack")]
     pub input: PathBuf,
 
-    #[argh(
-        option,
-        description = "the output directory",
-        short = 'o',
-        long = "output",
-        default = "PathBuf::from(\".\")"
-    )]
+    #[arg(short, long, default_value = ".", help = "The output directory")]
     pub output: PathBuf,
 }
 
