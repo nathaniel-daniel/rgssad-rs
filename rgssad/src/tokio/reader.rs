@@ -132,7 +132,7 @@ where
             let action = this
                 .state_machine
                 .step_read_file_data(buffer.initialize_unfilled())
-                .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error))?;
+                .map_err(|error| std::io::Error::other(error))?;
 
             match action {
                 ReaderAction::Read(size) => {
