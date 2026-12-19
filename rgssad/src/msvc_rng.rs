@@ -4,7 +4,7 @@
 ///
 /// This is a linear congruential generator with a modulus of `2^32`,
 /// a multiplier of `214013`, and an increment of `2531011`.
-/// Each value returned by [`MsvcRand::next`] is 15 bits wide,
+/// Each value returned by [`MsvcRand::next_u32`] is 15 bits wide,
 /// taken from bits 16 through 30 of the state.
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub struct MsvcRand {

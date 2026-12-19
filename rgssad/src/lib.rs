@@ -461,23 +461,6 @@ mod test {
 
         let file = reader.into_inner();
 
-        // Currently, we don't know that these bytes do.
-        // As a result, we don't have true byte-for-byte round tripping.
-        // However, we are only 12 bytes off.
-        // Change these bytes for the sake of testing.
-        new_file[593] = 166;
-        new_file[594] = 46;
-        new_file[595] = 0;
-        new_file[596] = 0;
-        new_file[597] = 219;
-        new_file[598] = 18;
-        new_file[599] = 0;
-        new_file[600] = 0;
-        new_file[601] = 60;
-        new_file[602] = 21;
-        new_file[603] = 0;
-        new_file[604] = 0;
-
         // Ensure archives are byte-for-byte equivalent.
         assert!(&new_file == file.get_ref());
     }
@@ -585,23 +568,6 @@ mod test {
         let file = file.get_ref();
         let mut new_file = new_file.inner.borrow_mut();
         let new_file = &mut new_file.0;
-
-        // Currently, we don't know that these bytes do.
-        // As a result, we don't have true byte-for-byte round tripping.
-        // However, we are only 12 bytes off.
-        // Change these bytes for the sake of testing.
-        new_file[593] = 166;
-        new_file[594] = 46;
-        new_file[595] = 0;
-        new_file[596] = 0;
-        new_file[597] = 219;
-        new_file[598] = 18;
-        new_file[599] = 0;
-        new_file[600] = 0;
-        new_file[601] = 60;
-        new_file[602] = 21;
-        new_file[603] = 0;
-        new_file[604] = 0;
 
         // Ensure archives are byte-for-byte equivalent.
         assert!(new_file == file);

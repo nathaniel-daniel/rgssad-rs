@@ -201,19 +201,18 @@ impl Writer3 {
         let value = self.key;
         offset_space.copy_from_slice(&value.to_le_bytes());
 
-        // I have no idea what these next 3 bytes mean.
-        // They most certainly do exist,
-        // as file data offsets would be off by 12 bytes if they didn't.
-        // Their values seem to not matter.
+        // These fields hold leftover values from the engine's RNG.
+        // The engine skips one value, then stores the next three.
+        // Nothing reads them back, but writing them makes the output
+        // byte-for-byte identical to the engine's archives.
+        self.rand.next_u32();
+
         let (size_space, space) = space.split_first_chunk_mut::<U32_LEN>().unwrap();
-        let value = self.key;
-        size_space.copy_from_slice(&value.to_le_bytes());
-        let (offset_space, space) = space.split_first_chunk_mut::<U32_LEN>().unwrap();
-        let value = self.key;
-        offset_space.copy_from_slice(&value.to_le_bytes());
-        let (offset_space, _space) = space.split_first_chunk_mut::<U32_LEN>().unwrap();
-        let value = self.key;
-        offset_space.copy_from_slice(&value.to_le_bytes());
+        size_space.copy_from_slice(&self.rand.next_u32().to_le_bytes());
+        let (key_space, space) = space.split_first_chunk_mut::<U32_LEN>().unwrap();
+        key_space.copy_from_slice(&self.rand.next_u32().to_le_bytes());
+        let (name_len_space, _space) = space.split_first_chunk_mut::<U32_LEN>().unwrap();
+        name_len_space.copy_from_slice(&self.rand.next_u32().to_le_bytes());
 
         self.buffer.fill(4 * U32_LEN);
 
