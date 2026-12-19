@@ -10,10 +10,6 @@ use std::path::Component as PathComponent;
 use std::path::Path;
 use std::path::PathBuf;
 
-use super::keys::HexKey;
-use super::keys::KEYS_FILE_NAME;
-use super::keys::KeysFile;
-
 #[derive(Debug, clap::Args)]
 #[command(about = "Unpack an rgssad archive.")]
 pub struct Options {
@@ -39,10 +35,6 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     // This creates a UNC path on Windows, which is helpful when dealing with long paths.
     // This exists, as we just created it.
     let output = std::fs::canonicalize(&options.output)?;
-
-    let keys_file = KeysFile {
-        archive_key: reader.key().map(HexKey),
-    };
 
     let mut last_error = Ok(());
     while let Some(mut file) = reader.read_file()? {
@@ -70,10 +62,6 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             });
             continue;
         }
-    }
-
-    if keys_file.archive_key.is_some() {
-        keys_file.save(&output.join(KEYS_FILE_NAME))?;
     }
 
     last_error
@@ -166,6 +154,7 @@ where
         }
     }
 
+    /*
     /// Get the archive's global key.
     ///
     /// # Returns
@@ -177,6 +166,7 @@ where
             Self::V3(reader) => reader.key(),
         }
     }
+    */
 
     /// Read an archive file.
     pub fn read_file(&mut self) -> anyhow::Result<Option<ArchiveFile<'_, R>>> {

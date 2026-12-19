@@ -9,9 +9,6 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use walkdir::WalkDir;
 
-use super::keys::KEYS_FILE_NAME;
-use super::keys::KeysFile;
-
 /// The archive version
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
 pub enum Version {
@@ -20,9 +17,11 @@ pub enum Version {
 }
 
 impl Version {
+    /*
     pub fn is_v3(self) -> bool {
         matches!(self, Self::V3)
     }
+    */
 
     /// Create a version from an extension, if possible.
     ///
@@ -90,24 +89,6 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
         }
     };
 
-    let keys_file_path = options.input.join(KEYS_FILE_NAME);
-    let keys_file = if version.is_v3() {
-        KeysFile::load(&keys_file_path)?
-    } else {
-        None
-    };
-    let key = keys_file
-        .as_ref()
-        .and_then(|file| file.archive_key)
-        .map(|key| key.0);
-
-    let mut output_file = File::options()
-        .create_new(true)
-        .write(true)
-        .open(&options.output)
-        .with_context(|| format!("Failed to open \"{}\"", options.output.display()))?;
-    let mut archive = Archive::new(version, &mut output_file, key)?;
-
     let mut file_entries: Vec<_> = WalkDir::new(&options.input)
         .into_iter()
         .filter_map(|file_entry| {
@@ -119,10 +100,6 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
             let path = file_entry.path().to_path_buf();
 
             if file_type.is_dir() {
-                return None;
-            }
-
-            if version.is_v3() && file_entry.relative_path() == KEYS_FILE_NAME {
                 return None;
             }
 
@@ -150,6 +127,13 @@ pub fn exec(options: Options) -> anyhow::Result<()> {
     //
     // I haven't tested older engines yet.
     file_entries.sort_by(|a, b| compare_paths_windows(&a.0, &b.0));
+
+    let mut output_file = File::options()
+        .create_new(true)
+        .write(true)
+        .open(&options.output)
+        .with_context(|| format!("Failed to open \"{}\"", options.output.display()))?;
+    let mut archive = Archive::new(version, &mut output_file, file_entries.len())?;
 
     for (_path, relative_path, file_size) in file_entries.iter().cloned() {
         archive.add_file(relative_path, file_size)?;
@@ -218,11 +202,9 @@ impl<W> Archive<W>
 where
     W: Write,
 {
-    fn new(version: Version, writer: W, key: Option<u32>) -> anyhow::Result<Self> {
+    fn new(version: Version, writer: W, file_count: usize) -> anyhow::Result<Self> {
         match version {
             Version::V1 => {
-                ensure!(key.is_none(), "Key cannot currently be set for V1 archives");
-
                 let mut writer = rgssad::Writer::new(writer);
                 writer.write_header()?;
 
@@ -233,7 +215,7 @@ where
                 })
             }
             Version::V3 => {
-                let key = key.context("No archive key found")?;
+                let key = rgssad::generate_archive_key(file_count);
 
                 let mut writer = rgssad::Writer3::new(writer, key);
                 writer.write_header()?;

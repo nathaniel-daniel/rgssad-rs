@@ -156,6 +156,16 @@ fn crypt_name_bytes3(key: u32, bytes: &mut [u8]) {
     }
 }
 
+/// Generate an archive key for v3 archives given a file count.
+pub fn generate_archive_key(file_count: usize) -> u32 {
+    let mut rand = MsvcRand::new();
+    for _ in 0..file_count {
+        rand.next_u32();
+    }
+    let stored_key = rand.next_u32();
+    stored_key.wrapping_mul(9).wrapping_add(3)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -571,5 +581,13 @@ mod test {
 
         // Ensure archives are byte-for-byte equivalent.
         assert!(new_file == file);
+    }
+
+    #[test]
+    fn archive_key_from_file_count() {
+        assert_eq!(generate_archive_key(16), 0x694E);
+        assert_eq!(generate_archive_key(136), 0x4459E);
+        assert_eq!(generate_archive_key(1268), 0x7932);
+        assert_eq!(generate_archive_key(4324), 0x3069C);
     }
 }
