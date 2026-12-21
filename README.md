@@ -89,12 +89,6 @@ The archive version is inferred from the output file extension
 (`.rgssad`/`.rgss2a` for version 1, `.rgss3a` for version 3),
 or may be set explicitly with `--version`.
 
-For version 3 archives, `unpack` writes a `.rgssad-keys.json` file into the
-output directory containing the archive key and the per-file keys.
-`pack` reads this file automatically from the input directory (and does not pack it),
-so the original keys are preserved across an unpack/repack cycle.
-For now, packing a version 3 archive requires this file.
-
 ## Testing
 
 Currently, only `rgssad` has tests; the CLI is not tested.
