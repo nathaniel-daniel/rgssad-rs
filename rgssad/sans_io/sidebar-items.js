@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Error","ReaderAction","ReaderAction3","WriterAction","WriterAction3"],"struct":["FileHeader","FileHeader3","Reader","Reader3","Writer","Writer3"]};
